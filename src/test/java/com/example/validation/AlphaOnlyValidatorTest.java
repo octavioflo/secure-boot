@@ -30,7 +30,7 @@ public class AlphaOnlyValidatorTest {
 
   @Test
   void testValidEmptyOrNull() {
-    assertTrue(validate("").isEmpty());
+    assertFalse(validate("").isEmpty());
     assertTrue(validate(null).isEmpty());
   }
 
