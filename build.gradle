@@ -1,31 +1,133 @@
 plugins {
     id 'java'
+    id 'maven-publish'
 }
 
 group = 'com.example'
-version = '1.0-SNAPSHOT'
+version = '1.1-SNAPSHOT'
+
+ext {
+    // Minimum supported Spring Boot version (used for testing)
+    springBootVersion = '3.2.0'
+}
 
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    implementation 'jakarta.servlet:jakarta.servlet-api:5.0.0'
-    implementation 'jakarta.validation:jakarta.validation-api:3.1.1'
-    implementation 'org.hibernate.validator:hibernate-validator:7.0.4.Final'
-    implementation 'org.springframework.boot:spring-boot-autoconfigure:3.4.2'
-    implementation 'ch.qos.logback:logback-core:1.5.16'
-    implementation 'ch.qos.logback:logback-classic:1.5.16'
-    implementation 'org.springframework:spring-web:6.2.3'
-    implementation 'org.springframework:spring-webmvc:6.2.3'
 
-    testImplementation 'org.mockito:mockito-core:3.11.2'
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.7.0'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.7.0'
+    /*
+     * ------------------------------------------------------------
+     * TESTING (Controlled Environment)
+     * ------------------------------------------------------------
+     * Use Spring Boot BOM ONLY for testing your library
+     */
+    testImplementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
 
-    testImplementation 'org.springframework.boot:spring-boot-starter-web:3.4.2'
-    testImplementation 'org.springframework.boot:spring-boot-starter-test:3.4.2'
+    testImplementation 'org.springframework.boot:spring-boot-starter-web'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
 
+    testImplementation 'org.mockito:mockito-core'
+    testImplementation 'org.junit.jupiter:junit-jupiter-api'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine'
+
+
+    /*
+     * ------------------------------------------------------------
+     * PRODUCTION DEPENDENCIES (NO VERSIONS HERE)
+     * ------------------------------------------------------------
+     * Let the consuming application control versions via BOM
+     */
+    implementation 'org.springframework.boot:spring-boot-autoconfigure'
+    implementation 'org.springframework:spring-web'
+    implementation 'org.springframework:spring-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+
+
+    implementation 'jakarta.servlet:jakarta.servlet-api'
+    implementation 'jakarta.validation:jakarta.validation-api'
+    implementation 'jakarta.annotation:jakarta.annotation-api:2.1.1'
+    implementation 'org.hibernate.validator:hibernate-validator'
+
+    implementation 'ch.qos.logback:logback-core'
+    implementation 'ch.qos.logback:logback-classic'
+
+
+    /*
+     * ------------------------------------------------------------
+     * MINIMUM VERSION CONSTRAINTS
+     * ------------------------------------------------------------
+     * Acts as defaults if consumer does NOT provide versions
+     */
+    constraints {
+        
+        implementation('org.springframework.boot:spring-boot-autoconfigure:3.2.0') {
+            because 'Minimum supported Spring Boot version'
+        }
+        implementation('org.springframework.boot:spring-boot-starter-security:3.2.0') {
+            because 'Minimum supported Spring Security version'
+        }
+        implementation('org.springframework.boot:spring-boot-starter-oauth2-resource-server:3.2.0') {
+            because 'Minimum supported OAuth2 Resource Server version'
+        }
+        implementation('org.springframework:spring-web:6.1.1') {
+            because 'Minimum supported Spring Framework version'
+        }
+        implementation('org.springframework:spring-webmvc:6.1.1') {
+            because 'Minimum supported Spring MVC version'
+        }
+
+        implementation('jakarta.servlet:jakarta.servlet-api:6.0.0') {
+            because 'Servlet API baseline'
+        }
+        implementation('jakarta.validation:jakarta.validation-api:3.0.2') {
+            because 'Validation API baseline'
+        }
+        implementation('org.hibernate.validator:hibernate-validator:8.0.1.Final') {
+            because 'Hibernate Validator baseline'
+        }
+
+        implementation('ch.qos.logback:logback-core:1.4.11') {
+            because 'Logging baseline'
+        }
+        implementation('ch.qos.logback:logback-classic:1.4.11') {
+            because 'Logging baseline'
+        }
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+
+            pom {
+                name = 'Spring Secure Boot'
+                description = 'Custom Spring Boot starter with security defaults, validation annotations, request logging, and JSON logging'
+            }
+        }
+    }
+
+    repositories {
+        mavenLocal()
+    }
+}
+
+tasks.register('publishSnapshot') {
+    group = 'publishing'
+    description = 'Publishes SNAPSHOT to local Maven repository (~/.m2)'
+    dependsOn publishToMavenLocal
+    doLast {
+        println "✅ Published ${project.group}:${project.name}:${project.version} to local Maven."
+        println "   Add this to your consumer project's build.gradle:"
+        println ""
+        println "   repositories { mavenLocal() }"
+        println "   dependencies {"
+        println "       implementation '${project.group}:${project.name}:${project.version}'"
+        println "   }"
+    }
 }
 
 test {
